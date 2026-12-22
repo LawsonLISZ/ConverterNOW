@@ -30,8 +30,19 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate code (build_runner)
-        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Generate default_exchange_rates.g.dart
+        run: |
+          cat << 'EOF' > lib/models/default_exchange_rates.g.dart
+          const Map<String, double> defaultExchangeRates = {
+            'EUR': 1.0,
+            'USD': 1.08,
+            'CNY': 7.8,
+            'HKD': 8.4,
+            'JPY': 160.0,
+            'GBP': 0.85,
+          };
+          const String defaultExchangeRatesDate = '2026-01-01';
+          EOF
 
       - name: Build Flutter Web with Base Href
         run: flutter build web --release --base-href "/ConverterNOW/"
