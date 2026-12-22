@@ -35,6 +35,8 @@ jobs:
               f.write('};\nconst String defaultExchangeRatesDate = \'2026-01-01\';\n')
           "
       - run: flutter build web --release --no-tree-shake-icons --base-href "/ConverterNOW/"
+      - name: Fix nested assets directory path
+        run: cp -rn build/web/assets/assets/* build/web/assets/ || true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
