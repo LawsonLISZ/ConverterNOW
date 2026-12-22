@@ -19,24 +19,25 @@ jobs:
         with:
           channel: 'stable'
           cache: true
-      - run: flutter pub get
-      - name: Generate full currency map
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate translations
+        run: cd packages/translations && flutter gen-l10n
+
+      - name: Compile optimized SVG icons (.svg.vec)
         run: |
-          python3 -c "
-          import re, glob
-          codes = set(['EUR', 'USD'])
-          for path in glob.glob('lib/**/*.dart', recursive=True):
-              text = open(path, encoding='utf-8', errors='ignore').read()
-              codes.update(re.findall(r\"'([A-Z]{3})'\", text))
-          with open('lib/models/default_exchange_rates.g.dart', 'w') as f:
-              f.write('const Map<String, double> defaultExchangeRates = {\n')
-              for c in sorted(codes):
-                  f.write(f\"  '{c}': 1.0,\n\")
-              f.write('};\nconst String defaultExchangeRatesDate = \'2026-01-01\';\n')
-          "
-      - run: flutter build web --release --no-tree-shake-icons --base-href "/ConverterNOW/"
-      - name: Fix nested assets directory path
-        run: cp -rn build/web/assets/assets/* build/web/assets/ || true
+          dart run vector_graphics_compiler --input-dir assets/app_icons --out-dir assets/app_icons_opti
+          dart run vector_graphics_compiler --input-dir assets/property_icons --out-dir assets/property_icons_opti
+          dart run vector_graphics_compiler --input-dir assets/flags --out-dir assets/flags_opti
+
+      - name: Generate default exchange rates
+        run: dart run --verbosity error tools/generate_exchange_rates.dart
+
+      - name: Build Flutter Web with Base Href
+        run: flutter build web --release --base-href "/ConverterNOW/"
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
