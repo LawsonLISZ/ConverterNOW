@@ -10,45 +10,32 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: "pages"
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
           cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Generate default_exchange_rates.g.dart
+      - run: flutter pub get
+      - name: Generate full currency map
         run: |
-          cat << 'EOF' > lib/models/default_exchange_rates.g.dart
-          const Map<String, double> defaultExchangeRates = {
-            'EUR': 1.0,
-            'USD': 1.08,
-            'CNY': 7.8,
-            'HKD': 8.4,
-            'JPY': 160.0,
-            'GBP': 0.85,
-          };
-          const String defaultExchangeRatesDate = '2026-01-01';
-          EOF
-
-      - name: Build Flutter Web with Base Href
-        run: flutter build web --release --base-href "/ConverterNOW/"
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          python3 -c "
+          import re, glob
+          codes = set(['EUR', 'USD'])
+          for path in glob.glob('lib/**/*.dart', recursive=True):
+              text = open(path, encoding='utf-8', errors='ignore').read()
+              codes.update(re.findall(r\"'([A-Z]{3})'\", text))
+          with open('lib/models/default_exchange_rates.g.dart', 'w') as f:
+              f.write('const Map<String, double> defaultExchangeRates = {\n')
+              for c in sorted(codes):
+                  f.write(f\"  '{c}': 1.0,\n\")
+              f.write('};\nconst String defaultExchangeRatesDate = \'2026-01-01\';\n')
+          "
+      - run: flutter build web --release --base-href "/ConverterNOW/"
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
 
@@ -59,6 +46,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
