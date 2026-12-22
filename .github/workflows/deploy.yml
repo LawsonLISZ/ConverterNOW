@@ -30,8 +30,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate code (build_runner)
+        run: dart run build_runner build --delete-conflicting-outputs
+
       - name: Build Flutter Web with Base Href
-        # 注意：--base-href 必须与你的 GitHub 仓库名大小写完全一致，前后带斜杠
         run: flutter build web --release --base-href "/ConverterNOW/"
 
       - name: Upload Pages artifact
